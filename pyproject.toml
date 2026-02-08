@@ -1,0 +1,25 @@
+[project]
+name = "non-crossing-matching"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Bryce Roberts", email = "bbrobert@mit.edu" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "matplotlib",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "ruff",
+]
+
+[project.scripts]
+non-crossing-matching = "non_crossing_matching:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
