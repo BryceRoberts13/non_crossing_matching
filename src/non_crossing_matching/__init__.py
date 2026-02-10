@@ -14,6 +14,7 @@ from .serialize import (
 )
 from .select import resolve_wanted_indices, select_from_iter, select_from_sequence
 from .visualize import draw_many_matchings, draw_matching, save_or_show
+from .manim_grid import ManimGridRenderOptions, render_grid_matchings
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -76,6 +77,37 @@ def _build_parser() -> argparse.ArgumentParser:
     p_many.add_argument("--out-image", type=Path, default=None, help="Write image (png/svg/etc).")
     p_many.add_argument("--labels", action="store_true", help="Show point labels (can be cluttered).")
     p_many.add_argument("--no-titles", action="store_true", help="Hide subplot titles.")
+
+    p_manim = sub.add_parser("manim-grid", help="Render many matchings as a Manim grid (writes PNG).")
+    p_manim.add_argument("--style", choices=("circle", "arcs"), required=True)
+    p_manim.add_argument("--n", type=int, default=None, help="Used when generating on the fly.")
+    src_manim = p_manim.add_mutually_exclusive_group()
+    src_manim.add_argument("--in-json", type=Path, default=None, help="Load matchings from JSON file.")
+    src_manim.add_argument("--in-txt", type=Path, default=None, help="Load matchings from TXT file.")
+    p_manim.add_argument(
+        "--indices",
+        type=str,
+        default=None,
+        help="Comma-separated indices to show, e.g. 0,1,7,10",
+    )
+    p_manim.add_argument(
+        "--ranges",
+        type=str,
+        default=None,
+        help="Comma-separated slice ranges, e.g. 0:10,50:60 or 10:100:2",
+    )
+    p_manim.add_argument("--cols", type=int, default=12, help="Number of columns in the grid.")
+    p_manim.add_argument("--out", type=Path, required=True, help="Output image path (png).")
+    p_manim.add_argument("--labels", action="store_true", help="Show point labels (can be cluttered).")
+    p_manim.add_argument("--no-titles", action="store_true", help="Hide tile titles (#index).")
+    p_manim.add_argument(
+        "--quality",
+        type=str,
+        default="medium_quality",
+        help="Manim quality preset (e.g. low_quality, medium_quality, high_quality).",
+    )
+    p_manim.add_argument("--pixel-width", type=int, default=None)
+    p_manim.add_argument("--pixel-height", type=int, default=None)
 
     return parser
 
@@ -194,6 +226,59 @@ def main(argv: list[str] | None = None) -> None:
             show_titles=show_titles,
         )
         save_or_show(fig, args.out_image)
+        return
+
+    if args.cmd == "manim-grid":
+        show_point_labels = bool(args.labels)
+        show_titles = not bool(args.no_titles)
+
+        if args.in_json is not None:
+            matchings = read_matchings_json(args.in_json)
+            max_count = len(matchings)
+            try:
+                wanted = resolve_wanted_indices(
+                    indices=args.indices, ranges=args.ranges, max_count=max_count
+                )
+            except ValueError as e:
+                raise SystemExit(str(e)) from e
+            indexed = select_from_sequence(matchings, wanted)
+        elif args.in_txt is not None:
+            matchings = list(read_matchings_txt(args.in_txt))
+            max_count = len(matchings)
+            try:
+                wanted = resolve_wanted_indices(
+                    indices=args.indices, ranges=args.ranges, max_count=max_count
+                )
+            except ValueError as e:
+                raise SystemExit(str(e)) from e
+            indexed = select_from_sequence(matchings, wanted)
+        else:
+            if args.n is None:
+                raise SystemExit("Provide --n when not using --in-json/--in-txt")
+            n: int = args.n
+            max_count = catalan_number(n)
+            try:
+                wanted = resolve_wanted_indices(
+                    indices=args.indices, ranges=args.ranges, max_count=max_count
+                )
+            except ValueError as e:
+                raise SystemExit(str(e)) from e
+            indexed = select_from_iter(iter_non_crossing_matchings(n), wanted)
+
+        opts = ManimGridRenderOptions(
+            out=args.out,
+            cols=args.cols,
+            style=args.style,
+            show_point_labels=show_point_labels,
+            show_titles=show_titles,
+            quality=args.quality,
+            pixel_width=args.pixel_width,
+            pixel_height=args.pixel_height,
+        )
+        try:
+            render_grid_matchings(indexed, options=opts)
+        except ImportError as e:
+            raise SystemExit(str(e)) from e
         return
 
     raise SystemExit("Unknown command")

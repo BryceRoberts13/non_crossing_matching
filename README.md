@@ -94,6 +94,20 @@ Grid controls and export:
 uv run non-crossing-matching viz-many --n 6 --ranges 0:20 --cols 5 --out-image images/n6_first20.png
 ```
 
+#### Manim: visualize many matchings as a grid (PNG)
+
+Install the optional Manim dependency:
+
+```bash
+uv sync --extra manim
+```
+
+Render a grid of matchings and write the final frame as a PNG:
+
+```bash
+uv run non-crossing-matching manim-grid --n 6 --style circle --cols 12 --out images/n6_all.png
+```
+
 ### Library usage
 
 ```python

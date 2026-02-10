@@ -8,6 +8,7 @@ authors = [
 ]
 requires-python = ">=3.13"
 dependencies = [
+    "ffmpeg>=1.4",
     "matplotlib",
 ]
 
@@ -15,6 +16,9 @@ dependencies = [
 dev = [
     "pytest",
     "ruff",
+]
+manim = [
+    "manim",
 ]
 
 [project.scripts]
